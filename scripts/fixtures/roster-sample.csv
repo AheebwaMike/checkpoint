@@ -1,0 +1,12 @@
+NAME,DOB,SEX,RESIDENCE,CONTACT,ADDRESS
+Test Person One,01/02/1990,F,Rented,0700 000 001,Luzira
+TEST PERSON TWO,03/04/1995,M,Family home,+256 700 000 002,NAKAWA
+  Test   Person   Three ,05/06/1998,F,Hostel,700000003,Ntinda
+Test Person Four,07/08/1992,M,Rented,0700000004 / 0700000014,Bukoto
+Test Person Five,09/10/1991,F,Rented,N/A,Kireka
+,11/12/1990,M,Rented,0700000006,Luzira
+Test Person Seven,01/01/2000,F,Rented,12345,Kyanja
+Test Person One,01/02/1990,F,Rented,0700 000 001,Luzira
+"Test Person, Eight",02/02/1993,M,Rented,"0700000008, 0700000018",Mbuya
+Test Person Nine,03/03/1994,F,Rented,0700000009,
+Test Person Ten,04/04/1996,M,Rented,0700000009,Luzira
