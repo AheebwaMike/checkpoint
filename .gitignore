@@ -1,0 +1,10 @@
+# Personal data and secrets: never commit
+*.csv
+!scripts/fixtures/*.csv
+roster-import.sql
+.env
+.env.*
+!.env.example
+
+node_modules/
+.next/
