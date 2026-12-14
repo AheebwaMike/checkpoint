@@ -1,0 +1,25 @@
+We are attempting at making a robust and easy to manage system to help in checking in and out of ministers at our church, in one of our
+departments: security nextGen (security in charge of the children's church), and maybe, if the system works well, it may scale to other
+departments. 
+
+The challenge:
+Currently, during services (eg. Thursday, SUnday, Events), we rely on paper forms to record ministers who've showed up to serve.
+This is manual and tiresome, and sometimes prone to error and inconsistency. Secondly, making reports is way too time consuming and
+still prone to error. Reports include: ministers who never returned tags, most consistent ministers, (and all necessar reports of 
+the kind)
+
+Rough process outline:
+- A minister shows up at church, and heads to the security checkpoint for next gen.
+- A minister tells which sub department he serves under:
+    > Lieutenants department
+    > Captains department
+    > Sergeants department
+- He/she Puts a signature against his name on a pre-printed form (with the sub department heder), time of arrival, and if he/she has
+taken a tag or not, and if taken, how many tags (some minsters may serve in, for example, Captains Registration, Captains Teacher,
+Lieutenats Welfare  simultaneously)
+- From the above, you can notice that every sub department has roles like registration, welfare, teachers, etc.
+- After service and all is done, the minster returns to checkpoint, returns the tag, and signs out, and we confirm is he's returned
+the tag, and time of checkout.
+- Then one person is selected to go and enter the records in excel, analyse and make a report, which he shres wit the leaders.
+
+Simple app name: checkpoint (will be revised later)
