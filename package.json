@@ -1,0 +1,13 @@
+{
+  "name": "checkpoint",
+  "private": true,
+  "type": "module",
+  "description": "Check-in / check-out and accountability reports for Security NextGen ministers",
+  "scripts": {
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "roster:check": "node scripts/import-roster.mjs"
+  },
+  "dependencies": {
+    "csv-parse": "^5.6.0"
+  }
+}
