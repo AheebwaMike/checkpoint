@@ -4,10 +4,31 @@
   "type": "module",
   "description": "Check-in / check-out and accountability reports for Security NextGen ministers",
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
-    "roster:check": "node scripts/import-roster.mjs"
+    "roster:check": "node scripts/import-roster.mjs",
+    "test:e2e": "node e2e/smoke.cjs http://localhost:3100 . && node e2e/lead.cjs http://localhost:3100 ."
   },
   "dependencies": {
-    "csv-parse": "^5.6.0"
+    "@supabase/supabase-js": "^2.120.0",
+    "csv-parse": "^5.6.0",
+    "idb": "^8.0.4",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "fake-indexeddb": "^6.2.9",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }
