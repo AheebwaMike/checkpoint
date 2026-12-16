@@ -13,11 +13,11 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/60" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/60 md:items-center md:p-6" onClick={onClose}>
       <div
         role="dialog" aria-modal="true" aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="pb-safe max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white px-5 pt-5 shadow-xl"
+        className="pb-safe max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white px-5 pt-5 shadow-xl md:rounded-3xl"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2 className="text-xl font-bold leading-tight">{title}</h2>
