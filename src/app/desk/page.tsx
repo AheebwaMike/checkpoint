@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { useAuth } from '@/components/AuthProvider';
 import { Sheet, Stepper, plural, timeOf } from '@/components/ui';
@@ -30,6 +30,7 @@ function DeskScreen() {
   const d = useDesk(client!);
   const [focusArrival, setFocusArrival] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [quickCheckout, setQuickCheckout] = useState<CheckinRec | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const say = useCallback((msg: string) => {
@@ -37,6 +38,12 @@ function DeskScreen() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 3500);
   }, []);
+
+  useEffect(() => {
+    if (d.loaded && d.service && window.matchMedia('(min-width: 1024px)').matches) {
+      setFocusArrival((current) => current + 1);
+    }
+  }, [d.loaded, d.service]);
 
   const byMinister = useMemo(() => new Map(d.checkins.map((c) => [c.minister_id, c])), [d.checkins]);
   const names = useMemo(() => new Map(d.ministers.map((m) => [m.id, m.full_name])), [d.ministers]);
@@ -130,7 +137,11 @@ function DeskScreen() {
               <section className="rounded-xl border border-[#e9ede8] bg-white p-4 shadow-[0_10px_35px_rgba(30,47,39,0.045)] sm:p-5" aria-labelledby="arrival-title">
                 <PanelHeading icon={<PlusIcon />} tone="green" title="Quick arrival" description="Find a minister to check in." id="arrival-title" />
                 <div className="mt-4">
-                  <CheckInTab d={d} byMinister={byMinister} onDone={say} focusSignal={focusArrival} />
+                  <CheckInTab
+                    d={d} byMinister={byMinister} onDone={say}
+                    onSignOut={setQuickCheckout}
+                    focusSignal={focusArrival}
+                  />
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-[#8b968e]"><span className="mr-1 text-[#8aa875]" aria-hidden="true">✳</span>Usual roles are pre-filled to make check-in faster.</p>
               </section>
@@ -149,6 +160,22 @@ function DeskScreen() {
             <span>Private desk access <span className="px-1 text-[#c5ccc6]">·</span> Offline changes sync when connected.</span>
           </footer>
         </>
+      )}
+
+      {quickCheckout && (
+        <CheckOutSheet
+          rec={quickCheckout}
+          name={nameOf(quickCheckout.minister_id)}
+          onClose={() => setQuickCheckout(null)}
+          onConfirm={async (returned) => {
+            await d.checkOut(quickCheckout, returned);
+            const short = quickCheckout.tags_taken - returned;
+            setQuickCheckout(null);
+            say(short > 0
+              ? `${nameOf(quickCheckout.minister_id)} signed out · ${plural(short, 'tag')} not returned`
+              : `${nameOf(quickCheckout.minister_id)} signed out`);
+          }}
+        />
       )}
 
       {toast && (
@@ -329,14 +356,17 @@ function StatusBar({ d, onSignInAgain }: { d: Desk; onSignInAgain: () => void })
 
 /* ---------------------------------------------------------------- check in */
 
-function CheckInTab({ d, byMinister, onDone, focusSignal }: {
+function CheckInTab({ d, byMinister, onDone, onSignOut, focusSignal }: {
   d: Desk;
   byMinister: Map<string, CheckinRec>;
   onDone: (m: string) => void;
+  onSignOut: (rec: CheckinRec) => void;
   focusSignal: number;
 }) {
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<Minister | null>(null);
+  const [active, setActive] = useState(0);
+  const keyNav = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const nq = norm(q);
 
@@ -352,34 +382,70 @@ function CheckInTab({ d, byMinister, onDone, focusSignal }: {
     () => (nq ? d.ministers.filter((m) => byMinister.has(m.id) && matches(m.full_name, nq)) : []),
     [d.ministers, byMinister, nq],
   );
+  const shown = nq ? available.slice(0, 12) : [];
+  const shownRows = [...shown, ...alreadyIn.slice(0, Math.max(0, 12 - shown.length))];
+
+  useEffect(() => { setActive(0); }, [nq]);
+  useEffect(() => {
+    if (!keyNav.current) return;
+    keyNav.current = false;
+    document.getElementById(`arrival-row-${shown[active]?.id}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active, nq, shown, alreadyIn]);
+
+  function act(m: Minister) {
+    const rec = byMinister.get(m.id);
+    if (!rec) setPicked(m);
+    else if (!rec.checked_out_at) onSignOut(rec);
+  }
+
+  function onKey(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      keyNav.current = true;
+      setActive((current) => Math.min(current + 1, shownRows.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      keyNav.current = true;
+      setActive((current) => Math.max(current - 1, 0));
+    } else if (e.key === 'Enter' && nq) {
+      e.preventDefault();
+      if (shownRows[active]) act(shownRows[active]);
+    } else if (e.key === 'Escape') {
+      setQ('');
+    }
+  }
 
   if (d.ministers.length === 0) {
     return <p className="rounded-2xl bg-white p-6 text-center text-slate-600 ring-1 ring-slate-200">No roster on this phone yet. Connect to the internet once so it can download.</p>;
   }
 
-  const shown = nq ? available.slice(0, 12) : [];
-
   return (
     <div>
       <input
-        ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)}
+        ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
         placeholder="Find a minister to check in…" aria-label="Search ministers to check in" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
         className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3.5 text-base outline-none transition placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-100 sm:text-lg"
       />
+      {nq && <p className="mt-2 hidden text-[11px] text-[#8b968e] lg:block">Press <kbd className="rounded border border-[#dfe4df] bg-[#f8faf7] px-1">Enter</kbd> to act, <kbd className="rounded border border-[#dfe4df] bg-[#f8faf7] px-1">Esc</kbd> to clear.</p>}
       {nq ? (
         <ul className="mt-3 max-h-[min(40vh,320px)] divide-y divide-[#f0f2ef] overflow-y-auto rounded-lg border border-[#e8ece8] bg-white">
-          {shown.map((m) => (
-            <li key={m.id}>
-              <button onClick={() => setPicked(m)} className="flex min-h-12 w-full items-center justify-between px-3 py-2.5 text-left text-sm transition hover:bg-[#f8faf7]">
+          {shown.map((m, index) => (
+            <li key={m.id} id={`arrival-row-${m.id}`} aria-selected={index === active}>
+              <button onClick={() => setPicked(m)} className={`flex min-h-12 w-full items-center justify-between px-3 py-2.5 text-left text-sm transition hover:bg-[#f8faf7] ${nq && index === active ? 'bg-[#eff6ef] shadow-[inset_3px_0_0_#94aa82]' : ''}`}>
                 <span className="font-semibold text-[#35443c]">{m.full_name}</span>
-                <span className="text-lg text-[#91a397]" aria-hidden="true">›</span>
+                <span className="rounded-full bg-[#edf5ed] px-2 py-1 text-[10px] font-bold text-[#47735c]">Check in</span>
               </button>
             </li>
           ))}
-          {alreadyIn.map((m) => (
-            <li key={m.id} className="flex items-center justify-between gap-2 bg-[#f7f9f6] px-3 py-3 text-sm text-[#68756d]">
-              <span className="truncate">{m.full_name}</span>
-              <span className="shrink-0 rounded-full bg-[#eaf2eb] px-2.5 py-1 text-[11px] font-bold text-[#47735c]">Already in</span>
+          {alreadyIn.slice(0, Math.max(0, 12 - shown.length)).map((m, index) => (
+            <li key={m.id} id={`arrival-row-${m.id}`} aria-selected={shown.length + index === active}>
+              <button
+                onClick={() => act(m)}
+                className={`flex min-h-12 w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm transition hover:bg-[#f1f5f1] ${shown.length + index === active ? 'bg-[#eff6ef] shadow-[inset_3px_0_0_#94aa82]' : 'bg-[#f7f9f6]'}`}
+              >
+                <span className="truncate font-semibold text-[#68756d]">{m.full_name}</span>
+                <span className="shrink-0 rounded-full bg-[#153b32] px-2.5 py-1 text-[10px] font-bold text-white">Check out</span>
+              </button>
             </li>
           ))}
           {shown.length === 0 && alreadyIn.length === 0 && (
@@ -418,6 +484,12 @@ function CheckInSheet({ minister, roles, usual, onClose, onConfirm }: {
   const [tags, setTags] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const submit = useRef<HTMLButtonElement>(null);
+  const firstChip = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    (submit.current && !submit.current.disabled ? submit.current : firstChip.current)?.focus();
+  }, []);
 
   const groups = useMemo(() => {
     const g = new Map<string, RoleInfo[]>();
@@ -434,6 +506,8 @@ function CheckInSheet({ minister, roles, usual, onClose, onConfirm }: {
     catch (e) { setErr(classifyError(e).message); setBusy(false); }
   }
 
+  let first = true;
+
   return (
     <Sheet title={minister.full_name} onClose={onClose}>
       <p className="mb-2 text-sm font-semibold text-slate-600">Roles today {usual.length > 0 && <span className="font-normal">(usual roles are pre-selected)</span>}</p>
@@ -444,9 +518,11 @@ function CheckInSheet({ minister, roles, usual, onClose, onConfirm }: {
             <div className="flex flex-wrap gap-2">
               {list.map((r) => {
                 const on = chosen.has(r.id);
+                const ref = first ? firstChip : undefined;
+                first = false;
                 return (
                   <button
-                    key={r.id} type="button" aria-pressed={on} onClick={() => toggle(r.id)}
+                    key={r.id} ref={ref} type="button" aria-pressed={on} onClick={() => toggle(r.id)}
                     className={`rounded-full px-4 py-3 text-base font-semibold ring-1 ${on ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-700 ring-slate-300 active:bg-slate-100'}`}
                   >{on ? '✓ ' : ''}{r.name}</button>
                 );
@@ -461,7 +537,7 @@ function CheckInSheet({ minister, roles, usual, onClose, onConfirm }: {
 
       {err && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">{err}</p>}
       <button
-        onClick={go} disabled={busy || chosen.size === 0}
+        ref={submit} onClick={go} disabled={busy || chosen.size === 0}
         className="mt-6 w-full rounded-2xl bg-emerald-600 px-4 py-4 text-xl font-bold text-white active:bg-emerald-700 disabled:bg-slate-300"
       >{chosen.size === 0 ? 'Pick at least one role' : busy ? 'Saving…' : 'Check in'}</button>
     </Sheet>
@@ -558,7 +634,10 @@ function CheckOutSheet({ rec, name, onClose, onConfirm }: {
   const [returned, setReturned] = useState(rec.tags_taken);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const submit = useRef<HTMLButtonElement>(null);
   const short = rec.tags_taken - returned;
+
+  useEffect(() => { submit.current?.focus(); }, []);
 
   async function go() {
     if (busy) return;
@@ -583,7 +662,7 @@ function CheckOutSheet({ rec, name, onClose, onConfirm }: {
         </p>
       )}
       {err && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 ring-1 ring-red-200">{err}</p>}
-      <button onClick={go} disabled={busy} className="mt-6 w-full rounded-2xl bg-slate-900 px-4 py-4 text-xl font-bold text-white active:bg-slate-700 disabled:opacity-60">
+      <button ref={submit} onClick={go} disabled={busy} className="mt-6 w-full rounded-2xl bg-slate-900 px-4 py-4 text-xl font-bold text-white active:bg-slate-700 disabled:opacity-60">
         {busy ? 'Saving…' : short > 0 ? `Sign out, ${short} not back` : 'Sign out'}
       </button>
     </Sheet>
