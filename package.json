@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "roster:check": "node scripts/import-roster.mjs",
-    "test:e2e": "node e2e/smoke.cjs http://localhost:3100 . && node e2e/lead.cjs http://localhost:3100 ."
+    "test:e2e": "node e2e/smoke.cjs http://localhost:3100 . && node e2e/desktop.cjs http://localhost:3100 . && node e2e/lead.cjs http://localhost:3100 ."
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
