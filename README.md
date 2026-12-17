@@ -104,8 +104,8 @@ PGHOST=... PGPORT=... PGUSER=postgres supabase/tests/20_import_roundtrip.sh
 ```
 
 Browser tests (optional): `npm i -D playwright && npx playwright install chromium`, build with
-`NEXT_PUBLIC_SUPABASE_URL=https://mock.supabase.test NEXT_PUBLIC_SUPABASE_ANON_KEY=x npm run build`, `npm start -- -p 3100`,
-then `node e2e/smoke.cjs http://localhost:3100 .` and `node e2e/lead.cjs http://localhost:3100 .`.
+`NEXT_PUBLIC_SUPABASE_URL=https://mock.supabase.test NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=x npm run build`, `npm start -- -p 3100`,
+then `node e2e/smoke.cjs http://localhost:3100 .`, `node e2e/desktop.cjs http://localhost:3100 .`, and `node e2e/lead.cjs http://localhost:3100 .`.
 These use an in-memory stand-in for Supabase (`e2e/mock-supabase.cjs`); the real database rules are tested by the SQL suite.
 
 ## Things to know
