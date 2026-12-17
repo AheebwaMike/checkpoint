@@ -76,7 +76,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // 4. Already-in people are not offered again
   await page.getByPlaceholder('Find a minister to check in…').fill('amina');
-  ok('already checked-in minister is marked, not selectable', await page.getByText('Already in').waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
+  const arrivalAmina = page.locator('#arrival-row-m1');
+  ok('already checked-in minister is offered for check-out, not check-in',
+    await arrivalAmina.waitFor({ timeout: 5000 }).then(async () => /Check out/.test(await arrivalAmina.innerText())).catch(() => false));
   await page.getByPlaceholder('Find a minister to check in…').fill('');
 
   // The app stores its own pages after the first visit; wait for that like a person would before losing signal.
